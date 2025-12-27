@@ -5,7 +5,6 @@ import app.court.service.CourtService;
 import app.reservation.model.Reservation;
 import app.reservation.service.ReservationService;
 import app.security.AuthenticationMetadata;
-import app.training_session.service.TrainingSessionService;
 import app.user.model.User;
 import app.user.service.UserService;
 import app.web.dto.ReservationRequest;
@@ -34,14 +33,12 @@ public class CourtController {
     private final UserService userService;
     private final CourtService courtService;
     private final ReservationService reservationService;
-    private final TrainingSessionService trainingSessionService;
 
     @Autowired
-    public CourtController(UserService userService, CourtService courtService, ReservationService reservationService, TrainingSessionService trainingSessionService) {
+    public CourtController(UserService userService, CourtService courtService, ReservationService reservationService) {
         this.userService = userService;
         this.courtService = courtService;
         this.reservationService = reservationService;
-        this.trainingSessionService = trainingSessionService;
     }
 
     @GetMapping
@@ -65,7 +62,7 @@ public class CourtController {
     public ModelAndView getReservationFormPage(@PathVariable UUID id, ReservationRequest reservationRequest, @AuthenticationPrincipal AuthenticationMetadata authenticationMetadata){
         ModelAndView modelAndView = new ModelAndView();
         modelAndView.setViewName("reservation-form");
-        Court court = courtService.findById(id);
+        Court court = courtService.getCourtById(id);
         modelAndView.addObject("reservationRequest", reservationRequest);
         modelAndView.addObject("court", court);
         return modelAndView;
@@ -73,7 +70,7 @@ public class CourtController {
 
     @PostMapping("/{id}/reservations")
     public ModelAndView processReservation(@PathVariable UUID id, @Valid ReservationRequest reservationRequest, BindingResult bindingResult, @AuthenticationPrincipal AuthenticationMetadata authenticationMetadata) {
-        Court court = courtService.findById(id);
+        Court court = courtService.getCourtById(id);
 
         if (bindingResult.hasErrors()) {
             ModelAndView modelAndView = new ModelAndView();
@@ -85,13 +82,7 @@ public class CourtController {
 
         User user = userService.getById(authenticationMetadata.getUserId());
 
-        if (reservationRequest.isTraining()) {
-            trainingSessionService.bookSession(user.getId(), court.getName(), reservationRequest.getStartTime(), reservationRequest.getStartTime().plusHours(reservationRequest.getHoursOfGame()));
-            userService.subtractMoneyForTraining(user);
-            return new ModelAndView("redirect:/trainings");
-        }
-
-        boolean result = reservationService.createNewReservation(reservationRequest, court, user);
+        /*boolean result = reservationService.createNewReservation(reservationRequest, court, user);
 
         if (!result) {
             ModelAndView modelAndView = new ModelAndView();
@@ -100,7 +91,9 @@ public class CourtController {
             modelAndView.addObject("errorMessage", "The court is reserved at that time or the court center is closed or balance of wallet is less than reservation amount!!");
             modelAndView.setViewName("reservation-form");
             return modelAndView;
-        }
+        }*/
+
+        Reservation reservation = reservationService.createNewReservation(reservationRequest, court, user);
 
         return new ModelAndView("redirect:/courts");
     }
@@ -108,7 +101,7 @@ public class CourtController {
     @GetMapping("/{id}/reservations/upcoming")
     public ModelAndView getReservationsForNextSevenDays(@PathVariable UUID id){
         ModelAndView modelAndView = new ModelAndView();
-        Court court = courtService.findById(id);
+        Court court = courtService.getCourtById(id);
         Map<LocalDate, List<Reservation>> reservations = reservationService.getReservationsForNextSevenDays(court);
         modelAndView.addObject("reservations", reservations);
         modelAndView.setViewName("reservation-list");

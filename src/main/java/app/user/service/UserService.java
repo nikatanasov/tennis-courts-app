@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 import java.util.Optional;
@@ -70,7 +71,7 @@ public class UserService implements UserDetailsService {
         user.setCart(cart);
 
         notificationService.saveNotificationPreference(user.getId(), false, false, user.getEmail());
-        log.info("Successfully created new account for user "+user.getUsername());
+        log.info("Successfully created new account for user {}", user.getUsername());
         return user;
     }
 
@@ -115,27 +116,4 @@ public class UserService implements UserDetailsService {
         return new AuthenticationMetadata(user.getId(), username, user.getPassword(), user.getRole(), user.isActive());
     }
 
-    @Transactional
-    public void subtractMoneyForTraining(User user) {
-        if(user.getWallet().getStatus() == WalletStatus.INACTIVE){
-            transactionService.createTransaction(BigDecimal.valueOf(40), TransactionType.RESERVATION_PAYMENT, TransactionStatus.FAILED, "Training session!", "Inactive wallet status!", LocalDateTime.now(), user, null);
-            throw new RuntimeException("Wallet status is inactive!");
-        }
-
-        if((user.getWallet().getBalance().subtract(BigDecimal.valueOf(40))).compareTo(BigDecimal.valueOf(0)) < 0){
-            transactionService.createTransaction(BigDecimal.valueOf(40), TransactionType.RESERVATION_PAYMENT, TransactionStatus.FAILED, "Training session!", "Balance of wallet is less than training session amount!", LocalDateTime.now(), user, null);
-            throw new RuntimeException("Balance of wallet is less than training session amount!");
-        }
-
-        user.getWallet().setBalance(user.getWallet().getBalance().subtract(BigDecimal.valueOf(40)));
-        userRepository.save(user);
-        transactionService.createTransaction(BigDecimal.valueOf(40), TransactionType.RESERVATION_PAYMENT, TransactionStatus.SUCCEEDED, "Training session!", null, LocalDateTime.now(), user, null);
-    }
-
-    @Transactional
-    public void getMoneyBackAfterCancelTraining(User user) {
-        user.getWallet().setBalance(user.getWallet().getBalance().add(BigDecimal.valueOf(40)));
-        userRepository.save(user);
-        transactionService.createTransaction(BigDecimal.valueOf(40), TransactionType.REFUND, TransactionStatus.SUCCEEDED, "Training session!", null, LocalDateTime.now(), user, null);
-    }
 }

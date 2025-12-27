@@ -27,11 +27,11 @@ public class CourtService {
         return courtRepository.findAll();
     }
 
-    public Court findById(UUID id) {
-        return courtRepository.findById(id).orElseThrow(() -> new RuntimeException("There is no court with id "+id+"!"));
-    }
-
     public Court getCourtByName(String courtName) {
         return courtRepository.findByName(courtName).orElseThrow(() -> new RuntimeException("There is no court with name "+courtName+"!"));
+    }
+
+    public Court getCourtById(UUID courtId) {
+        return courtRepository.findById(courtId).orElseThrow(() -> new RuntimeException("There is no  court with id "+courtId+"!"));
     }
 }

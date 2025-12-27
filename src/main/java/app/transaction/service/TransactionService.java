@@ -8,6 +8,8 @@ import app.transaction.repository.TransactionRepository;
 import app.user.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,6 +26,7 @@ public class TransactionService {
     }
 
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Transaction createTransaction(BigDecimal amount, TransactionType transactionType, TransactionStatus transactionStatus, String description, String failureReason, LocalDateTime createdOn, User owner, List<Product> products) {
         Transaction transaction = Transaction.builder()
                 .amount(amount)
